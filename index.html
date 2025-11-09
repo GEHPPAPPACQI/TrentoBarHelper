@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Trento Bars</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map { height: 90vh; width: 100%; }
+  </style>
+</head>
+<body>
+  <h2>Trento Bar Map</h2>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+ const map = L.map('map').setView([20, 0], 2); // World view
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+  fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vSUVCv9V7BfkO86AZjdE_QFVB9Fk_dL_raBfoAvOYs8zeNArWdeKgRznHnrR4c44hkyh2sSV38sbWmo/pub?gid=0&single=true&output=csv')
+    .then(response => response.text())
+    .then(positions => {
+
+      fetch('https://docs.google.com/spreadsheets/d/e/2PACX-1vSUVCv9V7BfkO86AZjdE_QFVB9Fk_dL_raBfoAvOYs8zeNArWdeKgRznHnrR4c44hkyh2sSV38sbWmo/pub?gid=576009245&single=true&output=csv')
+        .then(response => response.text())
+        .then(responses => {
+          responses = responses.split('\n').slice(1);
+          positions = positions.split('\n').slice(1);
+          
+          const grouped = {};
+          positions.forEach(row => {
+            const fields = row.split(',');
+            const name = fields[0]; 
+            const lati = parseFloat(fields[1]); 
+            const long = parseFloat(fields[2]); 
+            if (!isNaN(lati) && !isNaN(long)) {
+              responses.forEach(response => {
+                const cols = response.split(',');
+                const name2 = cols[1]; 
+                const cibo = cols[2]; 
+                const spritz = cols[3]; 
+
+                if (name == name2){
+                  if (!grouped[name2]) {
+                    grouped[name2] = {
+                      lati: lati, 
+                      long: long,
+                      cibo: cibo,
+                      spritz: spritz,
+                      count: 0,
+                    }
+                  } else {
+                    grouped[name2].cibo += cibo
+                    grouped[name2].spritz += spritz
+                    grouped[name2].count += 1
+                  }
+                }
+              });
+            }
+
+          console.log(grouped); 
+          Object.entries(grouped).forEach(([key, data]) => {
+            const lati = data.lati;
+            const long = data.long;
+            const avg = Object.fromEntries(
+              Object.entries(data).map(([k, v]) => [k, v / data.count])
+            );
+
+            const popup = `
+              <div>
+                <h3>${key}</h3>
+                ${avg.cibo}
+                ${avg.spritz}
+              </div>
+            `;
+
+            L.marker([lati, long])
+              .addTo(map)
+              .bindPopup(popup);
+          });
+        });
+      });
+    });
+    </script>
+</body>
+</html>
